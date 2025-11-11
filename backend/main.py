@@ -9,6 +9,8 @@ from datetime import datetime, timedelta
 import httpx
 from fastapi.responses import FileResponse
 import os
+import random
+import glob
 
 # FastAPIルート: http://127.0.0.1:8000/openapi.json
 # FastAPI 実行: uvicorn main:app --reload
@@ -146,22 +148,28 @@ async def recommend_music():
         print("Mood が ねえ！")
         # raise HTTPException(status_code=400, detail="Mood is required")
         """
-    
+
     # ---- レコメンドロジック ---- #
     # 今日の日付を取得
     today = datetime.today().date()
     print(f"Today's date: {today}")
+
     
+
     # 日付から季節を取得
     month = today.month
     current_season = get_season(month)
     print(f"Current season: {current_season}")
+
     
+
     # 現在の天気を取得
     city_code = "230010" # 名古屋市の地域コード
     weather = await get_weather(city_code)
     print(f"今日の天気（名古屋市）: {weather}")
+
     
+
     # 例: ダミー曲を返す
     """
     return {
@@ -187,15 +195,21 @@ async def recommend_music():
 
 
 # レコメンド機能 (音楽ファイルパスを返す)
+# random select ロジックの追加
 @app.get("/music")
 def get_music():
     current_dir = os.path.dirname(os.path.abspath(__file__))
-    music_path = os.path.join(current_dir, "musics/test.mp3")
-    if not os.path.exists(music_path):
-        print(music_path)
+    #音楽ファイルが格納されているdirのパス
+    music_path = os.path.join(current_dir, "musics")
+    #MP3が存在するか確認
+    mp3_files = glob.glob(os.path.join(music_path, "*.mp3"))
+    if not mp3_files:
+        print(f"Error: No MP3 files found in {music_path}")
         return {"error": "Music file not found"}, 404
-    return FileResponse(music_path, media_type="audio/mpeg")
-
+    random_music_path = random.choice(mp3_files)
+    #file提供
+    print(f"Serving random music file:{os.path.basename(random_music_path)}")
+    return FileResponse(random_music_path, media_type="audio/mpeg")
 
 
 #### ==== 実行ブロック ==== ####
